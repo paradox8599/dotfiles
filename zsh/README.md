@@ -4,13 +4,13 @@
 
 ## 本机设置
 
-`~/.zshrc` 留在本机，用于保存本机设置。在文件开头加入以下内容，然后新开一个 Zsh 会话：
+`~/.zshrc` 留在本机，用于保存本机设置。应用的安装脚本会在尚未引入共享配置时创建该文件或追加以下内容，已有的手写引入会保留：
 
 ```zsh
-if [[ -r "$HOME/.zshrc.shared" ]]; then
-  source "$HOME/.zshrc.shared"
-fi
+[[ -f ~/.zshrc.shared ]] && source ~/.zshrc.shared
 ```
+
+新开一个 Zsh 会话即可加载共享配置。应用的清理脚本会移除 `~/.zshrc` 中实际引入共享配置的行，保留注释及其他本机设置。
 
 代理端口默认是 `7890`，可在 `~/.zshrc` 中设置 `PROXY_PORT` 覆盖，例如 `PROXY_PORT=1234`。
 

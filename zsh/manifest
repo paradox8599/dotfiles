@@ -1,0 +1,9 @@
+[files]
+zshrc.shared ~/.zshrc.shared
+zimrc ~/.zimrc
+
+[exec]
+scripts/setup.sh
+
+[clean]
+scripts/clean.sh

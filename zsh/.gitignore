@@ -1,6 +1,11 @@
 /*
 !/.gitignore
 !/README.md
-!/links
+!/manifest
 !/zshrc.shared
 !/zimrc
+!/scripts/
+/scripts/*
+!/scripts/setup.sh
+!/scripts/clean.sh
+!/scripts/shared-source.awk

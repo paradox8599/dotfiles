@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-    printf '用法：dotlink <link|copy|unlink> <应用名>...\n'
+    printf '用法：dotlink <link|copy|unlink|exec|clean> <应用名>...\n'
 }
 
 fail() {
@@ -16,8 +16,13 @@ if [ "$#" -eq 0 ]; then
 fi
 case "$1" in
     -h|--help) usage; exit 0 ;;
-    link|copy|unlink) mode=$1; shift ;;
-    *) fail "未知子命令：$1（请使用 link、copy 或 unlink）" ;;
+    link|copy|unlink|exec|clean) mode=$1; shift ;;
+    *) fail "未知子命令：$1（请使用 link、copy、unlink、exec 或 clean）" ;;
+esac
+case "$mode" in
+    link|copy|exec) script_section=exec ;;
+    clean) script_section=clean ;;
+    unlink) script_section= ;;
 esac
 
 is_link_to() {
@@ -63,6 +68,7 @@ unique_target() {
     first_source=$1 first_target=$2
     shift 2
     while [ "$#" -gt 0 ]; do
+        if [ "$3" = script ]; then shift 3; continue; fi
         if [ "$first_target" = "$2" ]; then
             [ "$first_source" = "$1" ] || fail "多个源使用同一目标：$first_target"
             return 1
@@ -144,36 +150,65 @@ fi
 
 repo=$(CDPATH= cd -P "$(dirname "$0")" && pwd -P)
 
-# for 先取出原始应用列表，逐个移除应用参数，在末尾累积解析后的映射。
+# 保留原始应用列表的迭代顺序，逐个移除应用参数，在末尾累积解析结果。
 for app do
     shift
     while [ "${app%/}" != "$app" ]; do app=${app%/}; done
     case "$app" in
         ''|.|*/*|*..*) fail "无效的应用名：$app" ;;
     esac
-    manifest=$repo/$app/links
+    app_dir=$repo/$app
+    manifest=$app_dir/manifest
     [ -f "$manifest" ] && [ -r "$manifest" ] || fail "找不到可读的应用清单：$manifest"
 
     line=0
+    section=
     while IFS= read -r entry || [ -n "$entry" ]; do
         line=$((line + 1))
-        case "${entry#"${entry%%[![:blank:]]*}"}" in ''|\#*) continue ;; esac
-        location=$app/links:$line
+        location=$app/manifest:$line
+        header=${entry#"${entry%%[![:space:]]*}"}
+        header=${header%"${header##*[![:space:]]}"}
+        case "$header" in
+            ''|\#*) continue ;;
+            '[files]'|'[exec]'|'[clean]')
+                section=${header#\[}
+                section=${section%\]}
+                continue
+                ;;
+            \[*\]) fail "${location}：未知段：$header" ;;
+        esac
+        [ -n "$section" ] || fail "${location}：有效条目必须位于段内。"
+
         # 单独解析每一行，允许转义空格，禁止反斜杠续行。
-        read source_entry target_entry extra <<EOF || fail "${location}：无效的反斜杠转义。"
+        IFS=' 	' read source_entry target_entry extra <<EOF || fail "${location}：无效的反斜杠转义。"
 $entry
 EOF
-        [ -n "$target_entry" ] && [ -z "$extra" ] || fail "${location}：每条映射须有两列。"
+        if [ "$section" = files ]; then
+            [ -n "$target_entry" ] && [ -z "$extra" ] || fail "${location}：每条映射须有两列。"
+        else
+            [ -n "$source_entry" ] && [ -z "$target_entry" ] && [ -z "$extra" ] ||
+                fail "${location}：每条脚本路径须独占一行。"
+        fi
         case "$source_entry" in
             /*) fail "${location}：源路径须相对于应用目录：$source_entry" ;;
         esac
         case "/$source_entry/" in
             */../*) fail "${location}：源路径不能包含 .. 路径段：$source_entry" ;;
         esac
-        source=$repo/$app/$source_entry
+        source=$app_dir/$source_entry
+        if [ "$section" != files ]; then
+            [ -f "$source" ] && [ -x "$source" ] ||
+                fail "${location}：脚本须为可执行的普通文件：$source_entry"
+            if [ "$section" = "$script_section" ]; then
+                set -- "$@" "$source" "$app" script
+            fi
+            continue
+        fi
+
         [ -f "$source" ] || [ -d "$source" ] || fail "${location}：源文件或目录不存在：$source_entry"
         case "$target_entry" in '~/'*) target_entry=${HOME:?}/${target_entry#\~/} ;; esac
         case "$target_entry" in /*) ;; *) fail "${location}：目标须为绝对路径：$target_entry" ;; esac
+        case "$mode" in exec|clean) continue ;; esac
         target=$(resolve_target "$target_entry" "$location") || exit 1
         set -- "$@" "$source" "$target" ''
     done < "$manifest"
@@ -182,19 +217,25 @@ done
 # 用相同的参数组保存预检结果。全部通过后，才改动目标。
 pending=$#
 while [ "$pending" -gt 0 ]; do
-    source=$1 target=$2
+    source=$1 target=$2 action=$3
     shift 3
     pending=$((pending - 3))
-    if unique_target "$source" "$target" "$@"; then
+    if [ "$action" = script ]; then
+        set -- "$@" "$source" "$target" script
+    elif unique_target "$source" "$target" "$@"; then
         check_target "$source" "$target"
         set -- "$@" "$source" "$target" "$action"
     fi
 done
 
-while [ "$#" -gt 0 ]; do
+# 文件操作全部完成后，再执行留在队列中的脚本。
+pending=$#
+while [ "$pending" -gt 0 ]; do
     source=$1 target=$2 action=$3
     shift 3
+    pending=$((pending - 3))
     case "$action" in
+        script) set -- "$@" "$source" "$target" script ;;
         skip_link) printf '跳过：%s 已指向 %s\n' "$target" "$source" ;;
         skip_missing) printf '跳过：%s 不存在。\n' "$target" ;;
         create)
@@ -211,4 +252,26 @@ while [ "$#" -gt 0 ]; do
             printf '已解除链接并复制到：%s\n' "$target"
             ;;
     esac
+done
+
+script_seen() {
+    script=$1 script_app=$2 remaining=$3
+    # 待执行的脚本在前，已执行的脚本在后。
+    shift "$((3 + remaining))"
+    while [ "$#" -gt 0 ]; do
+        if [ "$script" = "$1" ] && [ "$script_app" = "$2" ]; then return 0; fi
+        shift 3
+    done
+    return 1
+}
+
+pending=$#
+while [ "$pending" -gt 0 ]; do
+    script=$1 app=$2
+    shift 3
+    pending=$((pending - 3))
+    if script_seen "$script" "$app" "$pending" "$@"; then continue; fi
+    DOTLINK_MODE=$mode DOTLINK_APP=$app DOTLINK_APP_DIR=$repo/$app DOTLINK_REPO=$repo \
+        "$script" || fail "${app}：脚本执行失败（退出状态 $?）：${script#"$repo/$app/"}"
+    set -- "$@" "$script" "$app" script
 done
