@@ -1,6 +1,6 @@
 # tmux
 
-管理 tmux 状态栏主题、窗格快捷键和插件。浮动窗格快捷键 `prefix + a` 需要 tmux 3.8 或更高版本；此配置的 `prefix` 为 `Ctrl-a`。
+本机配置目录为 `~/.config/tmux/`，其中 [`tmux.conf`](tmux.conf) 设置状态栏主题、窗格快捷键和插件，[`floating-pane.sh`](floating-pane.sh) 用于切换浮动窗格。浮动窗格快捷键 `prefix + a` 需要 tmux 3.8 或更高版本；此配置的 `prefix` 为 `Ctrl-a`。
 
 ## 插件
 

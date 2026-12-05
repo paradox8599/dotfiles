@@ -1,2 +1,3 @@
 [files]
-config ~/.config/tmux
+tmux.conf ~/.config/tmux/tmux.conf
+floating-pane.sh ~/.config/tmux/floating-pane.sh
