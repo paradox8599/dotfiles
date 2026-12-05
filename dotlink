@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-    printf '用法：dotlink <link|unlink> <应用名>...\n'
+    printf '用法：dotlink <link|copy|unlink> <应用名>...\n'
 }
 
 fail() {
@@ -16,8 +16,8 @@ if [ "$#" -eq 0 ]; then
 fi
 case "$1" in
     -h|--help) usage; exit 0 ;;
-    link|unlink) mode=$1; shift ;;
-    *) fail "未知子命令：$1（请使用 link 或 unlink）" ;;
+    link|copy|unlink) mode=$1; shift ;;
+    *) fail "未知子命令：$1（请使用 link、copy 或 unlink）" ;;
 esac
 
 is_link_to() {
@@ -74,7 +74,10 @@ unique_target() {
 }
 
 check_target() {
-    if is_link_to "$1" "$2"; then
+    if [ "$mode" = copy ]; then
+        if exists "$2"; then fail "$2 已存在，无法复制。"; fi
+        action=copy
+    elif is_link_to "$1" "$2"; then
         if [ "$mode" = link ]; then action=skip_link; else action=replace; fi
     elif exists "$2"; then
         fail "$2 已存在，且不是指向 $1 的软链接。"
@@ -85,7 +88,7 @@ check_target() {
     fi
 
     case "$action" in
-        create|replace)
+        create|copy|replace)
             directory=${2%/*}
             while [ ! -d "${directory:-/}" ]; do directory=${directory%/*}; done
             [ -w "${directory:-/}" ] && [ -x "${directory:-/}" ] ||
@@ -93,6 +96,26 @@ check_target() {
             ;;
     esac
 }
+
+copy_target() (
+    parent=${2%/*}
+    mkdir -p "$parent/"
+    stage=$(mktemp -d "$parent/.dotlink.XXXXXXXX")
+    staged=$stage/${2##*/}
+    trap '
+        # 复制保留了目录权限，清理未移走的副本前先恢复写权限。
+        if [ -d "$staged" ]; then chmod -R u+rwX "$staged" || :; fi
+        rm -rf "$stage"
+    ' 0
+    trap 'exit 1' HUP INT TERM
+
+    # 跟随源本身的软链接，保留目录内的软链接。
+    cp -RpH "$1" "$staged"
+    if exists "$2"; then fail "目标已变更：$2"; fi
+    # 按最终名称移入父目录，避免把后来出现的目标目录当成容器。
+    mv -n "$staged" "$parent/"
+    if exists "$staged"; then fail "目标已变更：$2"; fi
+)
 
 replace_link() (
     stage=$(mktemp -d "${2%/*}/.dotlink.XXXXXXXX")
@@ -178,6 +201,10 @@ while [ "$#" -gt 0 ]; do
             mkdir -p "${target%/*}/"
             if exists "$target"; then fail "目标已变更：$target"; fi
             ln -sn "$source" "$target"
+            ;;
+        copy)
+            copy_target "$source" "$target"
+            printf '已复制到：%s\n' "$target"
             ;;
         replace)
             replace_link "$source" "$target"
