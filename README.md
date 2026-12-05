@@ -38,3 +38,4 @@ git clone git@github.com:paradox8599/dotfiles.git ~/.dotfiles
 | --- | --- |
 | [tmux](tmux/README.md) | 状态栏、窗格快捷键和插件配置 |
 | [zsh](zsh/README.md) | 共享 shell 配置、补全、快捷键和 zimfw 模块 |
+| [skills](skills/README.md) | 全局共享的 agent skills |
