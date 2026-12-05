@@ -1,0 +1,274 @@
+# Start configuration added by Zim Framework install {{{
+#
+# User configuration sourced by interactive shells
+#
+
+# -----------------
+# Zsh configuration
+# -----------------
+
+#
+# History
+#
+
+# Remove older command from the history if a duplicate is to be added.
+setopt HIST_IGNORE_ALL_DUPS
+
+#
+# Input/output
+#
+
+# Set editor default keymap to emacs (`-e`) or vi (`-v`)
+bindkey -e
+
+# Prompt for spelling correction of commands.
+#setopt CORRECT
+
+# Customize spelling correction prompt.
+#SPROMPT='zsh: correct %F{red}%R%f to %F{green}%r%f [nyae]? '
+
+# Remove path separator from WORDCHARS.
+WORDCHARS=${WORDCHARS//[\/]}
+
+# --------------------
+# Module configuration
+# --------------------
+
+#
+# git
+#
+
+# Set a custom prefix for the generated aliases. The default prefix is 'G'.
+#zstyle ':zim:git' aliases-prefix 'g'
+
+#
+# input
+#
+
+# Append `../` to your input for each `.` you type after an initial `..`
+#zstyle ':zim:input' double-dot-expand yes
+
+#
+# termtitle
+#
+
+# Set a custom terminal title format using prompt expansion escape sequences.
+# See http://zsh.sourceforge.net/Doc/Release/Prompt-Expansion.html#Simple-Prompt-Escapes
+# If none is provided, the default '%n@%m: %~' is used.
+#zstyle ':zim:termtitle' format '%1~'
+
+#
+# zsh-autosuggestions
+#
+
+# Disable automatic widget re-binding on each precmd. This can be set when
+# zsh-users/zsh-autosuggestions is the last module in your ~/.zimrc.
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+
+# Customize the style that the suggestions are shown with.
+# See https://github.com/zsh-users/zsh-autosuggestions/blob/master/README.md#suggestion-highlight-style
+#ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=242'
+
+#
+# zsh-syntax-highlighting
+#
+
+# Set what highlighters will be used.
+# See https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/docs/highlighters.md
+ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)
+
+# Customize the main highlighter styles.
+# See https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/docs/highlighters/main.md#how-to-tweak-it
+#typeset -A ZSH_HIGHLIGHT_STYLES
+#ZSH_HIGHLIGHT_STYLES[comment]='fg=242'
+
+# ------------------
+# Initialize modules
+# ------------------
+
+ZIM_HOME=${ZDOTDIR:-${HOME}}/.zim
+# Download zimfw plugin manager if missing.
+if [[ ! -e ${ZIM_HOME}/zimfw.zsh ]]; then
+  if (( ${+commands[curl]} )); then
+    curl -fsSL --create-dirs -o ${ZIM_HOME}/zimfw.zsh \
+        https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh
+  else
+    mkdir -p ${ZIM_HOME} && wget -nv -O ${ZIM_HOME}/zimfw.zsh \
+        https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh
+  fi
+fi
+# Install missing modules, and update ${ZIM_HOME}/init.zsh if missing or outdated.
+if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc} ]]; then
+  source ${ZIM_HOME}/zimfw.zsh init
+fi
+# Initialize modules.
+source ${ZIM_HOME}/init.zsh
+# }}} End configuration added by Zim Framework install
+
+# ----------------------------------------------------------------
+# ----------------------------------------------------------------
+# ----------------------------------------------------------------
+
+# Check if a command exists
+_has() {
+  (( ${+commands[$1]} ))
+}
+
+# Eval a command's stdout only if the command exists
+_eval_if() {
+  _has "$1" && eval "$(command "$@")"
+}
+
+# nix
+if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
+  . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
+fi
+# export PATH="$HOME/.nix-profile/bin:$PATH"
+
+if _has nvim; then
+  export EDITOR=nvim
+else
+  export EDITOR=vim
+fi
+
+# fzf
+if _has fzf; then
+  eval "$(fzf --zsh)"
+  export FZF_DEFAULT_OPTS='--height=50% --layout=reverse --border --preview-window=right:60% --preview="[[ -d {} ]] && eza -1 --icons --color=always --group --all {} 2>/dev/null || eza -1 --icons --color=always --group {} 2>/dev/null"'
+
+  # fzf-tab: fuzzy tab completion (rebind Tab, since fzf --zsh bound it to fzf-completion)
+  bindkey '^I' fzf-tab-complete
+  zstyle ':fzf-tab:*' fzf-flags '--height=40%' '--border=rounded' '--layout=reverse' '--bind=tab:accept'
+  zstyle ':fzf-tab:*' switch-group '<' '>'
+  zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --color=always "$realpath" 2>/dev/null'
+fi
+
+# Case-insensitive completion; also match on partial words split by . _ -
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+
+# Right prompt: current time
+RPROMPT='%F{8}%*%f'
+
+# Transient prompt: replace the prompt in place with a compact one-line version
+function _transient_prompt() {
+  [[ -n "$BUFFER" ]] || return
+  local rows=${#${(f)${(%%)PS1}}}
+  (( rows > 0 )) || rows=1
+  local up=$(( rows - 1 + (${#BUFFER} - 1) / ${COLUMNS:-80} ))
+  local i
+  for ((i = 0; i < up; i++)); do print -rn -- $'\e[A'; done
+  print -rn -- $'\r\e[0J'
+  print -rnP '%F{8}❯ %~%f '
+  print -rn -- "$BUFFER"
+}
+zle -N zle-line-finish _transient_prompt
+
+# Ctrl+E: accept the grey autosuggestion
+bindkey '^E' autosuggest-accept
+
+# Ctrl+Z: empty line -> suspend/resume (fg); text typed -> save line, run fg, restore line
+function _fancy_ctrl_z() {
+  if [[ $#BUFFER -eq 0 ]]; then
+    BUFFER="fg"
+    zle accept-line
+  else
+    zle push-input
+  fi
+}
+zle -N _fancy_ctrl_z
+bindkey '^Z' _fancy_ctrl_z
+
+# Disable terminal flow control so Ctrl+S never freezes the terminal
+if [[ -t 0 ]]; then
+  stty -ixon
+fi
+
+# Tmux
+alias ta="tmux -u attach -t"
+tn() {
+  if [[ -n $1 ]]; then
+    tmux -u new -s "$@"
+  else
+    local n=1
+    while tmux has-session -t "=$n" 2>/dev/null; do ((n++)); done
+    tmux -u new -s "$n"
+  fi
+}
+alias t='[[ $(tmux ls 2>/dev/null | grep -v attached | wc -l) -gt 0 ]] && tmux attach -t $(tmux ls | grep -v attach | cut -d":" -f1 | tr "\n" " " | cut -d" " -f1) || tmux'
+alias tl='tmux ls 2>/dev/null'
+
+alias h='herdr'
+
+if _has nvim; then
+  alias vim="nvim"
+  alias vi="nvim"
+  alias vic="nvim --clean"
+fi
+
+alias lq="lazysql"
+alias lg="lazygit"
+alias ldk="lazydocker"
+alias dk="docker"
+alias dkc="docker compose"
+alias py="python3"
+alias ii="open"
+alias l="eza --long --icons --sort=type --group"
+alias ll="l --header"
+alias la="l --all"
+
+# Proxy
+_proxy_address() {
+  print -r -- "127.0.0.1:${PROXY_PORT:-7890}"
+}
+
+_proxy_export() {
+  local address=$(_proxy_address)
+  local http_url="http://$address" socks_url="socks5://$address"
+  export https_proxy="$http_url" http_proxy="$http_url" all_proxy="$socks_url" \
+    HTTPS_PROXY="$http_url" HTTP_PROXY="$http_url" ALL_PROXY="$socks_url"
+}
+
+# Run a command with proxy env vars in a subshell (does not affect current shell)
+px() (
+  _proxy_export && "$@"
+)
+if (( ${+functions[compdef]} )); then
+  compdef _precommand px
+fi
+
+alias ff='_proxy_export && echo "🟢🟢🟢 Proxy enabled 🟢🟢🟢"'
+alias ffoff='unset https_proxy http_proxy all_proxy HTTPS_PROXY HTTP_PROXY ALL_PROXY && echo "🔴🔴🔴 Proxy disabled 🔴🔴🔴"'
+
+# OpenCode
+alias o='px opencode'
+alias oo='px opencode -c'
+alias ow='px ~/.config/opencode/profiles/delegated/delegate watch'
+alias oc="opencode run --auto --archived --model opencode-go/hy4-flash 'Inspect git status and the staged diff first. If there are staged changes, check whether they form a coherent, self-contained commit with no missing required changes. If suitable, commit only the staged changes; do not stage, unstage, modify files, or include unstaged changes. Otherwise, refuse and explain why, leaving the index and working tree unchanged. If there are no staged changes, commit the working tree changes in logical groups. Non-interactive: never ask questions or use interactive tools. Commit, or refuse with a reason if clarification is needed or committing is unsafe. Do not push.'"
+
+# Antigravity
+alias a='px agy'
+alias aa='px agy -c'
+
+# open cc-switch with proxy
+alias cc='open --env "HTTPS_PROXY=http://$(_proxy_address)" --env "HTTP_PROXY=http://$(_proxy_address)" -a "CC Switch"'
+
+# Yazi
+function y() {
+  if _has yazi; then
+    local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+    yazi "$@" --cwd-file="$tmp"
+    if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+        builtin cd -- "$cwd"
+    fi
+    rm -f -- "$tmp"
+  fi
+}
+
+_eval_if direnv hook zsh
+_eval_if starship init zsh
+_eval_if mise activate zsh
+_eval_if opencode service set --completions zsh
+_eval_if wt config shell init zsh
+_eval_if zoxide init zsh
+
+echo "hi"
