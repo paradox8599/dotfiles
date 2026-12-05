@@ -51,5 +51,6 @@ git clone git@github.com:paradox8599/dotfiles.git ~/.dotfiles
 | 应用 | 说明 |
 | --- | --- |
 | [tmux](tmux/README.md) | 状态栏、窗格快捷键和插件配置 |
+| [herdr](herdr/README.md) | 界面、主题和窗格快捷键 |
 | [zsh](zsh/README.md) | 共享 shell 配置、补全、快捷键和 zimfw 模块 |
 | [skills](skills/README.md) | 供各代理共享的技能 |
