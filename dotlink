@@ -1,0 +1,187 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    printf '用法：dotlink <link|unlink> <应用名>...\n'
+}
+
+fail() {
+    printf 'dotlink：%s\n' "$*" >&2
+    exit 1
+}
+
+if [ "$#" -eq 0 ]; then
+    usage >&2
+    exit 1
+fi
+case "$1" in
+    -h|--help) usage; exit 0 ;;
+    link|unlink) mode=$1; shift ;;
+    *) fail "未知子命令：$1（请使用 link 或 unlink）" ;;
+esac
+
+is_link_to() {
+    [ -L "$2" ] && [ "$2" -ef "$1" ]
+}
+
+exists() {
+    [ -e "$1" ] || [ -L "$1" ]
+}
+
+# 解析现有父目录的软链接，统一不同写法指向的目标，不跟随目标本身的软链接。
+resolve_target() {
+    path=${1#/}
+    parent=
+    while [ "${path%/}" != "$path" ]; do path=${path%/}; done
+    while [ "${path#*/}" != "$path" ]; do
+        part=${path%%/*}
+        path=${path#*/}
+        case "$part" in
+            ''|.) continue ;;
+            ..)
+                [ -d "${parent:-/}" ] || fail "${2}：无法解析目标的父目录：$1"
+                parent=${parent%/*}
+                continue
+                ;;
+        esac
+        parent=$parent/$part
+        if [ -d "$parent" ]; then
+            parent=$(CDPATH= cd -P "$parent" && pwd -P) ||
+                fail "${2}：无法访问目标的父目录：$parent"
+            parent=${parent%/}
+        elif exists "$parent"; then
+            fail "${2}：目标的父路径不是目录：$parent"
+        fi
+    done
+    case "$path" in
+        ''|.|..) fail "${2}：目标必须有可用的名称：$1" ;;
+    esac
+    printf '%s/%s' "$parent" "$path"
+}
+
+unique_target() {
+    first_source=$1 first_target=$2
+    shift 2
+    while [ "$#" -gt 0 ]; do
+        if [ "$first_target" = "$2" ]; then
+            [ "$first_source" = "$1" ] || fail "多个源使用同一目标：$first_target"
+            return 1
+        fi
+        case "$first_target/" in "$2/"*) fail "目标路径重叠：${first_target}、$2" ;; esac
+        case "$2/" in "$first_target/"*) fail "目标路径重叠：${first_target}、$2" ;; esac
+        shift 3
+    done
+}
+
+check_target() {
+    if is_link_to "$1" "$2"; then
+        if [ "$mode" = link ]; then action=skip_link; else action=replace; fi
+    elif exists "$2"; then
+        fail "$2 已存在，且不是指向 $1 的软链接。"
+    elif [ "$mode" = link ]; then
+        action=create
+    else
+        action=skip_missing
+    fi
+
+    case "$action" in
+        create|replace)
+            directory=${2%/*}
+            while [ ! -d "${directory:-/}" ]; do directory=${directory%/*}; done
+            [ -w "${directory:-/}" ] && [ -x "${directory:-/}" ] ||
+                fail "无法写入目标的父目录：${directory:-/}"
+            ;;
+    esac
+}
+
+replace_link() (
+    stage=$(mktemp -d "${2%/*}/.dotlink.XXXXXXXX")
+    trap '
+        if [ -L "$stage/link" ] && ! exists "$2"; then
+            mv "$stage/link" "$2" || exit 1
+        fi
+        rm -rf "$stage"
+    ' 0
+    trap 'exit 1' HUP INT TERM
+
+    # 先复制再移走链接；跟随源本身的软链接，保留目录内的软链接。
+    cp -RpH "$1" "$stage/copy"
+    is_link_to "$1" "$2" || fail "目标已变更：$2"
+    mv "$2" "$stage/link"
+    mv "$stage/copy" "$2"
+)
+
+if [ "$#" -eq 0 ]; then
+    usage >&2
+    exit 1
+fi
+if [ "$#" -eq 1 ]; then
+    case "$1" in -h|--help) usage; exit 0 ;; esac
+fi
+
+repo=$(CDPATH= cd -P "$(dirname "$0")" && pwd -P)
+
+# for 先取出原始应用列表，逐个移除应用参数，在末尾累积解析后的映射。
+for app do
+    shift
+    while [ "${app%/}" != "$app" ]; do app=${app%/}; done
+    case "$app" in
+        ''|.|*/*|*..*) fail "无效的应用名：$app" ;;
+    esac
+    manifest=$repo/$app/links
+    [ -f "$manifest" ] && [ -r "$manifest" ] || fail "找不到可读的应用清单：$manifest"
+
+    line=0
+    while IFS= read -r entry || [ -n "$entry" ]; do
+        line=$((line + 1))
+        case "${entry#"${entry%%[![:blank:]]*}"}" in ''|\#*) continue ;; esac
+        location=$app/links:$line
+        # 单独解析每一行，允许转义空格，禁止反斜杠续行。
+        read source_entry target_entry extra <<EOF || fail "${location}：无效的反斜杠转义。"
+$entry
+EOF
+        [ -n "$target_entry" ] && [ -z "$extra" ] || fail "${location}：每条映射须有两列。"
+        case "$source_entry" in
+            /*) fail "${location}：源路径须相对于应用目录：$source_entry" ;;
+        esac
+        case "/$source_entry/" in
+            */../*) fail "${location}：源路径不能包含 .. 路径段：$source_entry" ;;
+        esac
+        source=$repo/$app/$source_entry
+        [ -f "$source" ] || [ -d "$source" ] || fail "${location}：源文件或目录不存在：$source_entry"
+        case "$target_entry" in '~/'*) target_entry=${HOME:?}/${target_entry#\~/} ;; esac
+        case "$target_entry" in /*) ;; *) fail "${location}：目标须为绝对路径：$target_entry" ;; esac
+        target=$(resolve_target "$target_entry" "$location") || exit 1
+        set -- "$@" "$source" "$target" ''
+    done < "$manifest"
+done
+
+# 用相同的参数组保存预检结果。全部通过后，才改动目标。
+pending=$#
+while [ "$pending" -gt 0 ]; do
+    source=$1 target=$2
+    shift 3
+    pending=$((pending - 3))
+    if unique_target "$source" "$target" "$@"; then
+        check_target "$source" "$target"
+        set -- "$@" "$source" "$target" "$action"
+    fi
+done
+
+while [ "$#" -gt 0 ]; do
+    source=$1 target=$2 action=$3
+    shift 3
+    case "$action" in
+        skip_link) printf '跳过：%s 已指向 %s\n' "$target" "$source" ;;
+        skip_missing) printf '跳过：%s 不存在。\n' "$target" ;;
+        create)
+            mkdir -p "${target%/*}/"
+            if exists "$target"; then fail "目标已变更：$target"; fi
+            ln -sn "$source" "$target"
+            ;;
+        replace)
+            replace_link "$source" "$target"
+            printf '已解除链接并复制到：%s\n' "$target"
+            ;;
+    esac
+done
