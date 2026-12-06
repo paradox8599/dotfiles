@@ -1,0 +1,31 @@
+{
+  "providers": {
+    "https://liftai.icu": {
+      "models": {
+        "qwen3.8-27b": { "compress": { "modelContextLimit": 147456 } },
+        "qwen3.8-27b-uncensored": { "compress": { "modelContextLimit": 131072 } },
+        "qwen3.8-27b-nsfw": { "compress": { "modelContextLimit": 65536 } },
+        "qwen3.8-27b-rp": { "compress": { "modelContextLimit": 32768 } },
+        "qwen3.8-flash-next": { "compress": { "modelContextLimit": 131072 } },
+        "qwen3.8-flash-next-xxs": { "compress": { "modelContextLimit": 204800 } },
+        "qwen4-35b-a3b": { "compress": { "modelContextLimit": 786432 } },
+        "qwen4-35b-a3b-x": { "compress": { "modelContextLimit": 786432 } },
+        "qwen4-35b-a3b-quad": { "compress": { "modelContextLimit": 262144 } }
+      }
+    }
+  },
+  "upstreamProxy": "http://127.0.0.1:7890",
+  "compress": {
+    "modelContextLimit": 300000,
+    "maxContextLimit": "55%",
+    "emergencyThresholdPercent": "80%",
+    "nudgeGrowthTokens": 100000,
+    "minPressureBenefitTokens": 20000,
+    "minCompressRangeChars": 20000,
+    "preserveRecentMessages": 8,
+    "preserveRecentTokens": 20000,
+    "preserveRecentTools": [
+      "read"
+    ]
+  }
+}

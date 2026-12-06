@@ -73,3 +73,4 @@ Windows 脚本可使用 `.ps1`、`.cmd`、`.bat`、`.exe` 或 `.com`，也可在
 | [wezterm](wezterm/README.md) | 终端字体、配色和可选背景图 |
 | [karabiner](karabiner/README.md) | macOS 的 Caps Lock 与 F3 键位映射 |
 | [skills](skills/README.md) | 供各代理共享的技能 |
+| [billion-context](billion-context/README.md) | 上下文压缩参数、模型上下文上限和上游代理 |
