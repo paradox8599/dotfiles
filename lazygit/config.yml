@@ -1,0 +1,26 @@
+gui:
+  theme:
+    # ---- 主色 a b d e ----
+    activeBorderColor: # b bella 聚焦面板边框
+      - '#DB7D74'
+      - bold
+    inactiveBorderColor: # e eileen 失焦面板边框
+      - '#576690'
+    selectedLineBgColor: # e eileen 选中行底色（白字 5.7:1）
+      - '#576690'
+    unstagedChangesColor: # d diana 未暂存状态字母
+      - '#E799B0'
+    optionsTextColor: # a ava 底栏快捷键提示
+      - '#9AC8E2'
+    # ---- 辅色 f g ----
+    searchingActiveBorderColor: # f fiona 搜索态边框（临时态）
+      - '#C93773'
+      - bold
+    cherryPickedCommitBgColor: # g gladys 被复制 commit 的 hash 底色（白字 5.7:1）
+      - '#7252C0'
+    cherryPickedCommitFgColor:
+      - default
+    inactiveViewSelectedLineBgColor:
+      - bold
+    defaultFgColor:
+      - default

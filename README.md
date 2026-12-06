@@ -53,4 +53,8 @@ git clone git@github.com:paradox8599/dotfiles.git ~/.dotfiles
 | [tmux](tmux/README.md) | 状态栏、窗格快捷键和插件配置 |
 | [herdr](herdr/README.md) | 界面、主题和窗格快捷键 |
 | [zsh](zsh/README.md) | 共享 shell 配置、补全、快捷键和 zimfw 模块 |
+| [starship](starship/README.md) | `asoul` 配色的分段式 shell 提示符 |
+| [lazygit](lazygit/README.md) | Git 终端界面的配色 |
+| [wezterm](wezterm/README.md) | 终端字体、配色和可选背景图 |
+| [karabiner](karabiner/README.md) | macOS 的 Caps Lock 与 F3 键位映射 |
 | [skills](skills/README.md) | 供各代理共享的技能 |

@@ -1,0 +1,148 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = false
+
+palette = 'asoul'
+
+format = """
+[](ava)\
+$directory\
+([](fg:prev_bg bg:diana)$git_branch$git_status)\
+([](fg:prev_bg bg:bella)$c$elixir$elm$golang$gradle$haskell$java$julia$maven$nodejs$bun$nim$rust$scala)\
+([](fg:prev_bg bg:fiona)$docker_context)\
+([](fg:prev_bg bg:eileen)$time)\
+([](fg:prev_bg bg:gladys)$cmd_duration)\
+[ ](fg:prev_bg)\
+$line_break\
+$character"""
+
+[directory]
+style = "bg:ava fg:ink"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+
+[c]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[cpp]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[docker_context]
+symbol = " "
+style = "bg:fiona fg:paper"
+format = '[ $symbol $context ]($style)'
+
+[elixir]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[elm]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[git_branch]
+symbol = ""
+style = "bg:diana fg:ink"
+format = '[ $symbol $branch ]($style)'
+
+[git_status]
+style = "bg:diana fg:ink"
+format = '[($all_status$ahead_behind )]($style)'
+
+[golang]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[gradle]
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[haskell]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[java]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[julia]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[maven]
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[bun]
+symbol = ""
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[nim]
+symbol = "󰆥 "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[rust]
+symbol = ""
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[scala]
+symbol = " "
+style = "bg:bella fg:ink"
+format = '[ $symbol ($version) ]($style)'
+
+[time]
+disabled = false
+time_format = "%R" # Hour:Minute Format
+style = "bg:eileen fg:paper"
+format = '[ ♥ $time ]($style)'
+
+[cmd_duration]
+show_milliseconds = true
+style = "bg:gladys fg:paper"
+format = '[ $duration ]($style)'
+
+[character]
+disabled = false
+success_symbol = '[❯](bold fg:green)'
+error_symbol = '[❯](bold fg:red)'
+vimcmd_symbol = '[❮](bold fg:green)'
+vimcmd_replace_one_symbol = '[❮](bold fg:bella)'
+vimcmd_replace_symbol = '[❮](bold fg:bella)'
+vimcmd_visual_symbol = '[❮](bold fg:diana)'
+
+[palettes.asoul]
+# 六个成员色，按亮度由亮到暗
+ava    = "#9AC8E2"
+diana  = "#E799B0"
+bella  = "#DB7D74"
+fiona  = "#C93773"
+eileen = "#576690"
+gladys = "#7252C0"
+# 文字色：亮底用墨黑，暗底用纸白
+ink    = "#11111B"
+paper  = "#FFFFFF"
