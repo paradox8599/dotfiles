@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-    printf '用法：dotlink <link|copy|unlink|exec|clean> <应用名>...\n'
+    printf '用法：dotlink <link|copy|unlink|setup|clean> <应用名>...\n'
 }
 
 fail() {
@@ -16,11 +16,11 @@ if [ "$#" -eq 0 ]; then
 fi
 case "$1" in
     -h|--help) usage; exit 0 ;;
-    link|copy|unlink|exec|clean) mode=$1; shift ;;
-    *) fail "未知子命令：$1（请使用 link、copy、unlink、exec 或 clean）" ;;
+    link|copy|unlink|setup|clean) subcommand=$1; shift ;;
+    *) fail "未知子命令：$1（请使用 link、copy、unlink、setup 或 clean）" ;;
 esac
-case "$mode" in
-    link|copy|exec) script_section=exec ;;
+case "$subcommand" in
+    link|copy|setup) script_section=setup ;;
     clean) script_section=clean ;;
     unlink) script_section= ;;
 esac
@@ -80,14 +80,14 @@ unique_target() {
 }
 
 check_target() {
-    if [ "$mode" = copy ]; then
+    if [ "$subcommand" = copy ]; then
         if exists "$2"; then fail "$2 已存在，无法复制。"; fi
         action=copy
     elif is_link_to "$1" "$2"; then
-        if [ "$mode" = link ]; then action=skip_link; else action=replace; fi
+        if [ "$subcommand" = link ]; then action=skip_link; else action=replace; fi
     elif exists "$2"; then
         fail "$2 已存在，且不是指向 $1 的软链接。"
-    elif [ "$mode" = link ]; then
+    elif [ "$subcommand" = link ]; then
         action=create
     else
         action=skip_missing
@@ -170,7 +170,7 @@ for app do
         header=${header%"${header##*[![:space:]]}"}
         case "$header" in
             ''|\#*) continue ;;
-            '[files]'|'[exec]'|'[clean]')
+            '[files]'|'[setup]'|'[clean]')
                 section=${header#\[}
                 section=${section%\]}
                 continue
@@ -208,7 +208,8 @@ EOF
         [ -f "$source" ] || [ -d "$source" ] || fail "${location}：源文件或目录不存在：$source_entry"
         case "$target_entry" in '~/'*) target_entry=${HOME:?}/${target_entry#\~/} ;; esac
         case "$target_entry" in /*) ;; *) fail "${location}：目标须为绝对路径：$target_entry" ;; esac
-        case "$mode" in exec|clean) continue ;; esac
+        # setup 和 clean 只校验映射条目，不检查或写入目标。
+        case "$subcommand" in setup|clean) continue ;; esac
         target=$(resolve_target "$target_entry" "$location") || exit 1
         set -- "$@" "$source" "$target" ''
     done < "$manifest"
@@ -228,7 +229,7 @@ while [ "$pending" -gt 0 ]; do
     fi
 done
 
-# 文件操作全部完成后，再执行留在队列中的脚本。
+# 文件操作全部完成后，再执行选中段的脚本。
 pending=$#
 while [ "$pending" -gt 0 ]; do
     source=$1 target=$2 action=$3
@@ -271,7 +272,7 @@ while [ "$pending" -gt 0 ]; do
     shift 3
     pending=$((pending - 3))
     if script_seen "$script" "$app" "$pending" "$@"; then continue; fi
-    DOTLINK_MODE=$mode DOTLINK_APP=$app DOTLINK_APP_DIR=$repo/$app DOTLINK_REPO=$repo \
+    DOTLINK_MODE=$subcommand DOTLINK_APP=$app DOTLINK_APP_DIR=$repo/$app DOTLINK_REPO=$repo \
         "$script" || fail "${app}：脚本执行失败（退出状态 $?）：${script#"$repo/$app/"}"
     set -- "$@" "$script" "$app" script
 done

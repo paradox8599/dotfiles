@@ -2,7 +2,7 @@
 zshrc.shared ~/.zshrc.shared
 zimrc ~/.zimrc
 
-[exec]
+[setup]
 scripts/setup.sh
 
 [clean]
