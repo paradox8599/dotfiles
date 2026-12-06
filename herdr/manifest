@@ -2,4 +2,4 @@
 config.toml ~/.config/herdr/config.toml
 
 [files.windows]
-config.toml %APPDATA%/herdr/config.toml
+config.windows.toml %APPDATA%/herdr/config.toml

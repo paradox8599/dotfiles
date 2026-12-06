@@ -1,0 +1,136 @@
+onboarding = false
+
+[experimental]
+pane_history = true
+
+[ui]
+status_indicators = "symbols"
+show_agent_labels_on_pane_borders = true
+pane_gaps = true
+pane_scrollbars = false
+prompt_new_tab_name = false
+tab_bar_position = "bottom"
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "datetime", format = "\uF017 %H:%M · %d %b" },
+]
+tab_bar_right_separator = "  │  "
+
+[ui.toast]
+delivery = "system"
+
+[ui.toast.herdr]
+position = "top-right"
+
+[ui.sidebar.agents]
+row_gap = 0
+rows = [
+  [
+    "state_icon",
+    { token = "agent", bold = true },
+  ],
+  [
+    { token = "terminal_title_stripped", fg = "#a6adc8" },
+  ],
+  [
+    "machine",
+    { token = "workspace", fg = "#6c7086", bold = false },
+    "tab",
+  ],
+]
+
+[ui.sidebar.spaces]
+row_gap = 0
+rows = [
+  [
+    "state_icon",
+    { token = "workspace", bold = true },
+  ],
+  # [
+  #   { token = "branch", fg = "#9399b2" },
+  #   "git_status",
+  # ],
+]
+
+[theme]
+name = "catppuccin"
+
+[theme.custom]
+sidebar_bg = "reset"
+panel_bg = "reset"
+active_row_bg = "#313244"
+selection_bg = "#45475a"
+accent = "#f5c2e7"
+overlay1 = "#a6adc8"
+
+[keys]
+prefix = "ctrl+a"
+detach = "prefix+d"
+last_pane = ["ctrl+backslash", "prefix+semicolon"]
+next_tab = ["prefix+n", "prefix+ctrl+n"]
+previous_tab = ["prefix+p", "prefix+ctrl+p"]
+rename_tab = ["prefix+shift+t", "prefix+comma"]
+close_tab = ["prefix+shift+x", "prefix+ampersand"]
+
+# 按完前缀继续按住 Ctrl：k/j 切 Space，h/l 切 Agent。
+previous_workspace = "prefix+ctrl+k"
+next_workspace = "prefix+ctrl+j"
+# 兼容把 Ctrl+h 识别成 Backspace 的终端输入。
+previous_agent = ["prefix+ctrl+h", "prefix+backspace"]
+next_agent = "prefix+ctrl+l"
+
+# 分屏：f=左右分、v=上下分
+split_vertical = "prefix+f"
+split_horizontal = "prefix+v"
+
+# 交换 pane（四向）
+swap_pane_left = "prefix+shift+h"
+swap_pane_down = "prefix+shift+j"
+swap_pane_up = "prefix+shift+k"
+swap_pane_right = "prefix+shift+l"
+
+# prefix+w：j/k 选 workspace，Ctrl+j/k 切换上下 pane；prefix+g 有独立键位
+navigate_workspace_up = ["up", "k"]
+navigate_workspace_down = ["down", "j"]
+navigate_pane_up = "ctrl+k"
+navigate_pane_down = "ctrl+j"
+
+# 原生 Windows 不启用 smart-splits.nvim 的 plugin_action 绑定，让 Ctrl+h/j/k/l 透传给 Neovim。
+
+# 临时浮动 PowerShell：退出 shell 即关闭浮窗。
+[[keys.command]]
+key = "prefix+a"
+type = "popup"
+command = 'pwsh.exe -NoLogo'
+description = "Open a temporary floating shell"
+width = "94%"
+height = "94%"
+
+# 从当前 workspace 的其他 tab 里选目标，把当前 pane 移过去。
+# Windows popup 通过 cmd.exe /d /c 启动；将脚本折成单行并用一对双引号传给 pwsh。
+[[keys.command]]
+key = "prefix+m"
+type = "popup"
+description = "Move pane to another tab"
+command = """\
+  pwsh.exe -NoLogo -NoProfile -Command "\
+    $ErrorActionPreference = 'Stop'; \
+    [Console]::OutputEncoding = $OutputEncoding; \
+    $herdr = if ($env:HERDR_BIN_PATH) { $env:HERDR_BIN_PATH } else { 'herdr.exe' }; \
+    $tabsJson = & $herdr tab list --workspace $env:HERDR_ACTIVE_WORKSPACE_ID; \
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; \
+    $tabs = ($tabsJson -join [char]10 | ConvertFrom-Json).result.tabs; \
+    $choices = foreach ($tab in $tabs) { \
+      if ($tab.tab_id -ne $env:HERDR_ACTIVE_TAB_ID) { \
+        $label = $tab.label -replace '[\\t\\r\\n]', ' '; \
+        @($tab.tab_id, $tab.number, $label) -join [char]9 \
+      } \
+    }; \
+    if (-not $choices) { exit 0 }; \
+    Remove-Item Env:FZF_DEFAULT_OPTS, Env:FZF_DEFAULT_OPTS_FILE -ErrorAction SilentlyContinue; \
+    $choice = $choices | fzf.exe --delimiter '\\t' --with-nth=2.. --prompt 'Move pane to tab > '; \
+    if ($LASTEXITCODE -ne 0 -or -not $choice) { exit 0 }; \
+    $targetTab = ($choice -split '\\t', 2)[0]; \
+    & $herdr pane move $env:HERDR_ACTIVE_PANE_ID --tab $targetTab --split down --focus; \
+    exit $LASTEXITCODE"\
+  """
