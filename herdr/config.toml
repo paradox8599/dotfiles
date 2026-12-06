@@ -7,28 +7,46 @@ pane_gaps = true
 pane_scrollbars = false
 prompt_new_tab_name = false
 tab_bar_position = "bottom"
-tab_bar_right = [{ type = "zoom" }, { type = "datetime", format = "\uF017 %H:%M · %d %b" }]
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "datetime", format = "\uF017 %H:%M · %d %b" },
+]
 tab_bar_right_separator = "  │  "
 
 [ui.toast]
-delivery = "terminal"
+delivery = "system"
 
 [ui.toast.herdr]
 position = "top-right"
 
 [ui.sidebar.agents]
-row_gap = 1
+row_gap = 0
 rows = [
-  ["state_icon", { token = "agent", bold = true }],
-  [{ token = "terminal_title_stripped", fg = "#a6adc8" }],
-  ["machine", { token = "workspace", fg = "#6c7086", bold = false }, "tab"],
+  [
+    "state_icon",
+    { token = "agent", bold = true },
+  ],
+  [
+    { token = "terminal_title_stripped", fg = "#a6adc8" },
+  ],
+  [
+    "machine",
+    { token = "workspace", fg = "#6c7086", bold = false },
+    "tab",
+  ],
 ]
 
 [ui.sidebar.spaces]
-row_gap = 1
+row_gap = 0
 rows = [
-  ["state_icon", { token = "workspace", bold = true }],
-  [{ token = "branch", fg = "#9399b2" }, "git_status"],
+  [
+    "state_icon",
+    { token = "workspace", bold = true },
+  ],
+  # [
+  #   { token = "branch", fg = "#9399b2" },
+  #   "git_status",
+  # ],
 ]
 
 [theme]
@@ -59,20 +77,20 @@ previous_agent = ["prefix+ctrl+h", "prefix+backspace"]
 next_agent = "prefix+ctrl+l"
 
 # 分屏：f=左右分、v=上下分
-split_vertical   = "prefix+f"
+split_vertical = "prefix+f"
 split_horizontal = "prefix+v"
 
 # 交换 pane（四向）
-swap_pane_left  = "prefix+shift+h"
-swap_pane_down  = "prefix+shift+j"
-swap_pane_up    = "prefix+shift+k"
+swap_pane_left = "prefix+shift+h"
+swap_pane_down = "prefix+shift+j"
+swap_pane_up = "prefix+shift+k"
 swap_pane_right = "prefix+shift+l"
 
 # prefix+w：j/k 选 workspace，Ctrl+j/k 切换上下 pane；prefix+g 有独立键位
-navigate_workspace_up   = ["up", "k"]
+navigate_workspace_up = ["up", "k"]
 navigate_workspace_down = ["down", "j"]
-navigate_pane_up        = "ctrl+k"
-navigate_pane_down      = "ctrl+j"
+navigate_pane_up = "ctrl+k"
+navigate_pane_down = "ctrl+j"
 
 # smart-splits 在 Vim 中转发按键，在其他 pane 中切换焦点。
 [[keys.command]]
