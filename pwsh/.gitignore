@@ -1,0 +1,9 @@
+/*
+!/.gitignore
+!/README.md
+!/manifest
+!/profile.shared.ps1
+!/scripts/
+/scripts/*
+!/scripts/setup.ps1
+!/scripts/clean.ps1

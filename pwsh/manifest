@@ -1,0 +1,8 @@
+[files.windows]
+profile.shared.ps1 ~/.config/powershell/profile.shared.ps1
+
+[setup.windows]
+scripts/setup.ps1
+
+[clean.windows]
+scripts/clean.ps1
