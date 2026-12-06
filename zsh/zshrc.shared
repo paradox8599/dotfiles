@@ -264,9 +264,9 @@ function y() {
   fi
 }
 
+_eval_if mise activate zsh
 _eval_if direnv hook zsh
 _eval_if starship init zsh
-_eval_if mise activate zsh
 _eval_if opencode service set --completions zsh
 _eval_if wt config shell init zsh
 _eval_if zoxide init zsh
