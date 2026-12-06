@@ -170,7 +170,7 @@ for app do
         header=${header%"${header##*[![:space:]]}"}
         case "$header" in
             ''|\#*) continue ;;
-            '[files]'|'[setup]'|'[clean]')
+            '[files]'|'[setup]'|'[clean]'|'[files.windows]'|'[setup.windows]'|'[clean.windows]')
                 section=${header#\[}
                 section=${section%\]}
                 continue
@@ -178,6 +178,7 @@ for app do
             \[*\]) fail "${location}：未知段：$header" ;;
         esac
         [ -n "$section" ] || fail "${location}：有效条目必须位于段内。"
+        case "$section" in *.windows) continue ;; esac
 
         # 单独解析每一行，允许转义空格，禁止反斜杠续行。
         IFS=' 	' read source_entry target_entry extra <<EOF || fail "${location}：无效的反斜杠转义。"

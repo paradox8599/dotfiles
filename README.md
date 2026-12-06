@@ -12,12 +12,14 @@
 
 ### 清单格式
 
-段头 `[files]`、`[setup]` 和 `[clean]` 各自独占一行，前后可有空白。空行和以 `#` 开头的行（允许前导空白）会被忽略。条目须位于已知段内，没有脚本的应用只需写 `[files]`。
+段头 `[files]`、`[setup]`、`[clean]` 及对应的可选 `.windows` 段头须独占一行，前后可有空白。空行和以 `#` 开头的行（允许前导空白）会被忽略。条目须位于已知段内，没有脚本的应用只需写 `[files]`。
 
 - `[files]` 每行两列，以空白分隔：相对于应用目录的现有文件或目录，以及绝对目标路径。`~/` 开头的目标展开为 `$HOME/`。
 - `[setup]`、`[clean]` 每行一个相对于应用目录的路径，须指向可执行的普通文件。
 
-路径中的空格可用 `\` 转义，条目不能用反斜杠续行。相对路径不能以 `/` 开头或含 `..` 路径段。
+macOS/Linux 路径中的空格可用 `\` 转义，条目不能用反斜杠续行。源路径必须为相对路径，不能含 `..` 路径段。
+
+macOS/Linux 忽略 `[files.windows]`、`[setup.windows]`、`[clean.windows]` 的内容。Windows 分别选择每个段：有对应 `.windows` 段时整段替代（空段也会覆盖），没有时使用通用段。Windows 目标路径支持 `/`、`\`、`~/`（展开为 `$env:USERPROFILE`）和 `%VAR%`（变量未定义时报错）。目标须包含盘符和根分隔符（如 `C:\`），或为完整 UNC 路径（如 `\\server\share\config.toml`）。清单里直接写出的空格可用 `\ ` 转义；环境变量展开产生的空格无需转义。
 
 ## 使用
 
@@ -37,6 +39,19 @@ git clone git@github.com:paradox8599/dotfiles.git ~/.dotfiles
 脚本按应用参数及段内条目的顺序直接执行，重复指定同一应用不会重复运行同一脚本。脚本可读取 `DOTLINK_MODE`（实际使用的子命令：`link`、`copy`、`setup` 或 `clean`）、`DOTLINK_APP`（应用名）、`DOTLINK_APP_DIR`（应用目录）和 `DOTLINK_REPO`（仓库目录）。脚本返回非零时，`dotlink` 报错并停止，不回滚已完成的操作。
 
 在 macOS 上，`copy` 和 `unlink` 复制目录时会跳过套接字文件。
+
+### Windows
+
+在 Windows PowerShell 5.1 或 PowerShell 7+ 中，从仓库目录运行：
+
+```powershell
+.\dotlink.ps1 link herdr lazygit
+.\dotlink.ps1 --help
+```
+
+五个子命令与上方的操作顺序相同。`link` 为目录创建 Junction，无需管理员权限或开发者模式；Junction 的源目录须位于本地卷。文件使用 SymbolicLink，权限不足时可开启 Windows 开发者模式，或改用 `.\dotlink.ps1 copy`。`unlink` 会将指向源的 SymbolicLink 或 Junction 替换为独立副本，保留源文件和目录。
+
+Windows 脚本可使用 `.ps1`、`.cmd`、`.bat`、`.exe` 或 `.com`，也可在 `PATH` 有 `sh.exe` 时运行 `.sh`。脚本读取相同的 `DOTLINK_*` 环境变量，退出码非零时停止。
 
 ## 迁移已有配置
 

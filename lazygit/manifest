@@ -1,2 +1,5 @@
 [files]
 config.yml ~/.config/lazygit/config.yml
+
+[files.windows]
+config.yml %LOCALAPPDATA%/lazygit/config.yml
