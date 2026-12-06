@@ -74,4 +74,5 @@ Windows 脚本可使用 `.ps1`、`.cmd`、`.bat`、`.exe` 或 `.com`，也可在
 | [karabiner](karabiner/README.md) | macOS 的 Caps Lock 与 F3 键位映射 |
 | [skills](skills/README.md) | 供各代理共享的技能 |
 | [antigravity](antigravity/README.md) | Antigravity CLI 的自定义快捷键 |
+| [agy-powerline](agy-powerline/README.md) | Antigravity CLI 的状态栏主题、分隔符和组件 |
 | [billion-context](billion-context/README.md) | 上下文压缩参数、模型上下文上限和上游代理 |

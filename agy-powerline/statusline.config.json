@@ -1,0 +1,83 @@
+{
+  "$schema": "https://agy-powerline.com/schema/v1.json",
+  "theme": "dark-catppuccin-macchiato",
+  "emojis": false,
+  "ascii": false,
+  "color": "auto",
+  "layout": "classic",
+  "language": "en",
+  "pacing": true,
+  "minimalist": false,
+  "rowGap": false,
+  "alignment": "left",
+  "overflow": "fit",
+  "log": true,
+  "resetFormat": "countdown",
+  "quotaMode": "remaining",
+  "zeroFiveHourWhenWeeklyEmpty": true,
+  "clock": {
+    "hour12": null,
+    "timeZone": "",
+    "locale": ""
+  },
+  "thresholds": {
+    "quotaWarn": 30,
+    "quotaCrit": 10,
+    "contextWarn": 70,
+    "contextCrit": 90,
+    "blink": false
+  },
+  "powerline": {
+    "enabled": true,
+    "separators": [
+      "E0BC"
+    ],
+    "separatorInvert": [
+      false
+    ],
+    "startCaps": [
+      "E0BA"
+    ],
+    "endCaps": [
+      "E0BC"
+    ]
+  },
+  "widgets": [
+    {
+      "id": "model",
+      "raw": true,
+      "short": true
+    },
+    {
+      "id": "quota",
+      "raw": true,
+      "paceDelta": true,
+      "forecast": "countdown"
+    },
+    {
+      "id": "contextTokens",
+      "raw": true
+    },
+    {
+      "id": "cacheHit",
+      "raw": true
+    },
+    {
+      "id": "separator"
+    },
+    {
+      "id": "mode"
+    },
+    {
+      "id": "cwd",
+      "depth": 1,
+      "fish": true,
+      "link": "zed",
+      "raw": true
+    },
+    {
+      "id": "git",
+      "raw": true
+    }
+  ]
+}
